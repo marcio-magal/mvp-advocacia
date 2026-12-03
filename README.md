@@ -35,5 +35,5 @@ Centralizar o cadastro de clientes em nuvem com maior confiabilidade, agilidade 
 
 ## Documentação complementar
 
-- [Especificação e Prompt Inicial do Projeto](./docs/prompt-inicial.md)
+- [Documento de Requisitos (SRS)](./docs/REQUIREMENTS.md)
 - [Especificação de Segurança e Regras Firestore](./security_spec.md)

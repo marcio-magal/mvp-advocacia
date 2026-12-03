@@ -13,11 +13,13 @@ import {
 } from 'lucide-react';
 import type { ClientHistoryEntry, ClientRecord } from '../../types/client';
 import { fetchClientHistory, fetchClientVault } from '../../services/clientService';
+import { demoFetchHistory, demoFetchVault } from '../../services/demoClientStore';
 import { decryptSecretWithPassphrase } from '../../utils/cryptoVault';
 import { calculateAge, formatDateBR } from '../../utils/formatters';
 
 interface ClientDetailModalProps {
   client: ClientRecord;
+  isDemoMode?: boolean;
   sessionVaultPassphrase: string;
   onUpdateSessionVaultPassphrase: (pass: string) => void;
   onEdit: (client: ClientRecord) => void;
@@ -27,6 +29,7 @@ interface ClientDetailModalProps {
 
 export function ClientDetailModal({
   client,
+  isDemoMode = false,
   sessionVaultPassphrase,
   onUpdateSessionVaultPassphrase,
   onEdit,
@@ -46,7 +49,8 @@ export function ClientDetailModal({
   useEffect(() => {
     let active = true;
     setHistoryLoading(true);
-    fetchClientHistory(client.id)
+    const loader = isDemoMode ? demoFetchHistory(client.id) : fetchClientHistory(client.id);
+    loader
       .then((entries) => {
         if (active) setHistory(entries);
       })
@@ -56,13 +60,15 @@ export function ClientDetailModal({
     return () => {
       active = false;
     };
-  }, [client.id]);
+  }, [client.id, isDemoMode]);
 
   const handleUnlockVault = async () => {
     setVaultError(null);
     setVaultLoading(true);
     try {
-      const payload = await fetchClientVault(client.id);
+      const payload = isDemoMode
+        ? await demoFetchVault(client.id)
+        : await fetchClientVault(client.id);
       if (!payload) {
         setVaultError('Nenhuma credencial encontrada no cofre.');
         return;

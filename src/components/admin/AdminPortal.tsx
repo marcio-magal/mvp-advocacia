@@ -5,10 +5,13 @@ import {
   Cake,
   CheckCircle2,
   ExternalLink,
+  Eye,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   PlusCircle,
+  RotateCcw,
   ShieldCheck,
   Users,
   X,
@@ -20,6 +23,12 @@ import {
   fetchBenefitCountsFromFirestore,
   subscribeClients,
 } from '../../services/clientService';
+import {
+  computeDemoBenefitReport,
+  demoDeleteClient,
+  getDemoClients,
+  resetDemoStore,
+} from '../../services/demoClientStore';
 import {
   BENEFIT_CATEGORIES,
   type BenefitCountReportItem,
@@ -56,6 +65,7 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
   const [authLoading, setAuthLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [checkingRole, setCheckingRole] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -88,7 +98,6 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
 
       if (!nextUser) {
         setIsAuthorized(false);
-        setClients([]);
         return;
       }
 
@@ -100,6 +109,9 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
           nextUser.emailVerified
         );
         setIsAuthorized(ok);
+        if (ok) {
+          setDemoMode(false);
+        }
       } finally {
         setCheckingRole(false);
       }
@@ -107,7 +119,18 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
     return () => unsub();
   }, []);
 
+  const syncDemoReport = useCallback((demoList: ClientRecord[]) => {
+    const rep = computeDemoBenefitReport(demoList);
+    setBenefitReport(rep.items);
+    setTotalFromServer(rep.total);
+  }, []);
+
   const refreshReport = useCallback(async () => {
+    if (demoMode) {
+      const currentDemo = getDemoClients();
+      syncDemoReport(currentDemo);
+      return;
+    }
     if (!user || !isAuthorized) return;
     setReportLoading(true);
     try {
@@ -119,12 +142,23 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
     } finally {
       setReportLoading(false);
     }
-  }, [user, isAuthorized]);
+  }, [demoMode, user, isAuthorized, syncDemoReport]);
 
   useEffect(() => {
-    if (!user || !isAuthorized) return;
-    setClientsLoading(true);
+    if (demoMode) {
+      const initialDemo = getDemoClients();
+      setClients(initialDemo);
+      setClientsLoading(false);
+      syncDemoReport(initialDemo);
+      return;
+    }
 
+    if (!user || !isAuthorized) {
+      setClients([]);
+      return;
+    }
+
+    setClientsLoading(true);
     const unsub = subscribeClients(
       (list) => {
         setClients(list);
@@ -138,20 +172,25 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
     );
 
     return () => unsub();
-  }, [user, isAuthorized, refreshReport]);
+  }, [demoMode, user, isAuthorized, refreshReport, syncDemoReport]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  if (!user || authLoading || checkingRole || !isAuthorized) {
+  if (!demoMode && (!user || authLoading || checkingRole || !isAuthorized)) {
     return (
       <AdminAuthGate
         user={user}
         authLoading={authLoading}
         isAuthorized={isAuthorized}
         checkingRole={checkingRole}
+        onEnterDemoMode={() => {
+          setDemoMode(true);
+          setActiveTab('dashboard');
+          showToast('Modo demonstração ativado com dados fictícios locais.');
+        }}
         onBackToSite={onBackToSite}
       />
     );
@@ -169,10 +208,32 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
     setActiveTab('form');
   };
 
+  const handleDemoClientsUpdated = (nextClients: ClientRecord[]) => {
+    setClients(nextClients);
+    syncDemoReport(nextClients);
+  };
+
   const handleDeleteClient = async (client: ClientRecord) => {
+    if (demoMode) {
+      const nextClients = await demoDeleteClient(client.id);
+      handleDemoClientsUpdated(nextClients);
+      if (viewingClient?.id === client.id) setViewingClient(null);
+      showToast(`Cadastro demonstrativo de ${client.fullName} removido temporariamente.`);
+      return;
+    }
+
     await deleteClient(client);
     if (viewingClient?.id === client.id) setViewingClient(null);
     showToast(`Cadastro de ${client.fullName} excluído.`);
+  };
+
+  const handleResetDemo = () => {
+    const restored = resetDemoStore();
+    handleDemoClientsUpdated(restored);
+    setViewingClient(null);
+    setPrintingClient(null);
+    setEditingClient(null);
+    showToast('Dados fictícios restaurados para o estado inicial.');
   };
 
   const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
@@ -187,215 +248,277 @@ export function AdminPortal({ onBackToSite }: AdminPortalProps) {
   return (
     <>
       <div className="no-print min-h-screen bg-[#F6F7F6] text-[#182825] flex">
-      {/* Mobile Sidebar Overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden no-print"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+        {/* Mobile Sidebar Overlay */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-40 bg-black/40 lg:hidden no-print"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
 
-      {/* Sidebar */}
-      <aside
-        className={`no-print fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#182825] text-[#FAF8F4] flex flex-col justify-between transition-transform duration-200 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        <div>
-          <div className="h-16 px-5 border-b border-white/15 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BrandMark className="w-6 h-6 shrink-0" inverted />
-              <span className="font-serif text-base font-semibold truncate">
-                Vasconcelos &amp; Coutinho
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-1 text-[#C7D0CD] hover:text-white cursor-pointer"
-              aria-label="Fechar barra lateral"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <nav className="p-3 space-y-1" aria-label="Menu administrativo">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (item.id === 'form' && activeTab !== 'form') {
-                      setEditingClient(null);
-                    }
-                    setActiveTab(item.id);
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-white/12 text-white'
-                      : 'text-[#C7D0CD] hover:bg-white/6 hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="p-4 border-t border-white/15 space-y-3">
-          <div className="text-xs">
-            <p className="font-medium text-white truncate">{user.displayName || 'Administrador'}</p>
-            <p className="text-[11px] text-[#A3B1AD] truncate">{user.email}</p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={onBackToSite}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium bg-white/8 hover:bg-white/14 text-[#FAF8F4] rounded-md transition-colors cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Ver Site Público
-            </button>
-            <button
-              type="button"
-              onClick={() => signOut(auth)}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#D4B483] hover:bg-white/8 rounded-md transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Encerrar Sessão
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Breadcrumb Bar */}
-        <header className="no-print h-16 bg-white border-b border-[#E4E7E5] px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Abrir menu lateral"
-              className="lg:hidden p-2 rounded-md border border-[#DCE0DE] text-[#182825] cursor-pointer"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="text-xs text-[#5B6663] flex items-center gap-2 truncate">
-              <span className="hidden sm:inline">Painel Administrativo</span>
-              <span className="hidden sm:inline" aria-hidden="true">/</span>
-              <span className="font-semibold text-[#182825] truncate">
-                {TAB_TITLES[activeTab]}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden md:inline text-xs font-mono text-[#5B6663] tabular-nums">
-              {clients.length} cliente(s) carregado(s)
-            </span>
-          </div>
-        </header>
-
-        <main className="no-print flex-1 p-6 lg:p-8 overflow-y-auto">
-          {toastMessage && (
-            <div className="mb-6 p-3.5 rounded-md bg-[#F0FDF4] border border-[#BBF7D0] flex items-center justify-between gap-3 text-xs font-medium text-[#166534]">
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                {toastMessage}
-              </span>
+        {/* Sidebar */}
+        <aside
+          className={`no-print fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#182825] text-[#FAF8F4] flex flex-col justify-between transition-transform duration-200 ${
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          }`}
+        >
+          <div>
+            <div className="h-16 px-5 border-b border-white/15 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BrandMark className="w-6 h-6 shrink-0" inverted />
+                <span className="font-serif text-base font-semibold truncate">
+                  Vasconcelos &amp; Coutinho
+                </span>
+              </div>
               <button
                 type="button"
-                onClick={() => setToastMessage(null)}
-                className="text-[#166534] hover:opacity-70 cursor-pointer"
+                onClick={() => setSidebarOpen(false)}
+                className="lg:hidden p-1 text-[#C7D0CD] hover:text-white cursor-pointer"
+                aria-label="Fechar barra lateral"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
+            </div>
+
+            <nav className="p-3 space-y-1" aria-label="Menu administrativo">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      if (item.id === 'form' && activeTab !== 'form') {
+                        setEditingClient(null);
+                      }
+                      setActiveTab(item.id);
+                      setSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-white/12 text-white'
+                        : 'text-[#C7D0CD] hover:bg-white/6 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="p-4 border-t border-white/15 space-y-3">
+            <div className="text-xs">
+              {demoMode ? (
+                <>
+                  <p className="font-medium text-[#D4B483] truncate">Modo Demonstração</p>
+                  <p className="text-[11px] text-[#A3B1AD] truncate">
+                    Dados fictícios locais (sessão)
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium text-white truncate">
+                    {user?.displayName || 'Administrador'}
+                  </p>
+                  <p className="text-[11px] text-[#A3B1AD] truncate">{user?.email}</p>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={onBackToSite}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium bg-white/8 hover:bg-white/14 text-[#FAF8F4] rounded-md transition-colors cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Ver Site Público
+              </button>
+              {demoMode ? (
+                <button
+                  type="button"
+                  onClick={() => setDemoMode(false)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#D4B483] hover:bg-white/8 rounded-md transition-colors cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Acessar Painel Real
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => signOut(auth)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-[#D4B483] hover:bg-white/8 rounded-md transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Encerrar Sessão
+                </button>
+              )}
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Content Area */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Demo Mode Banner */}
+          {demoMode && (
+            <div className="no-print bg-[#FAF8F4] border-b border-[#D8D1C4] px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-[#182825]">
+                <Eye className="w-4 h-4 text-[#8C6B3F] shrink-0" />
+                <span>
+                  <strong className="font-semibold">Modo Demonstração:</strong> Você está
+                  visualizando dados fictícios. Novos cadastros e alterações ficam salvos apenas
+                  temporariamente nesta sessão e não são gravados no Firebase.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-[#D8D1C4] rounded text-[#182825] hover:bg-[#EFECE5] font-medium cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Restaurar dados iniciais
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDemoMode(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#182825] text-white rounded hover:bg-[#253D38] font-medium cursor-pointer"
+                >
+                  <Lock className="w-3 h-3" />
+                  Login Real (Firebase)
+                </button>
+              </div>
             </div>
           )}
 
-          {activeTab === 'dashboard' && (
-            <AdminDashboard
-              clients={clients}
-              benefitReport={benefitReport}
-              totalFromServer={totalFromServer}
-              reportLoading={reportLoading}
-              onRefreshReport={() => void refreshReport()}
-              onNewClient={handleNewClient}
-              onViewClient={(c) => setViewingClient(c)}
-              onPrintClient={(c) => setPrintingClient(c)}
-              onNavigateTab={(tab) => setActiveTab(tab)}
-            />
-          )}
+          {/* Top Breadcrumb Bar */}
+          <header className="no-print h-16 bg-white border-b border-[#E4E7E5] px-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Abrir menu lateral"
+                className="lg:hidden p-2 rounded-md border border-[#DCE0DE] text-[#182825] cursor-pointer"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+              <div className="text-xs text-[#5B6663] flex items-center gap-2 truncate">
+                <span className="hidden sm:inline">
+                  {demoMode ? 'Painel Demonstrativo' : 'Painel Administrativo'}
+                </span>
+                <span className="hidden sm:inline" aria-hidden="true">/</span>
+                <span className="font-semibold text-[#182825] truncate">
+                  {TAB_TITLES[activeTab]}
+                </span>
+              </div>
+            </div>
 
-          {activeTab === 'clients' && (
-            <ClientList
-              clients={clients}
-              loading={clientsLoading}
-              onNewClient={handleNewClient}
-              onViewClient={(c) => setViewingClient(c)}
-              onEditClient={handleEditClient}
-              onPrintClient={(c) => setPrintingClient(c)}
-              onDeleteClient={handleDeleteClient}
-            />
-          )}
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="hidden md:inline text-xs font-mono text-[#5B6663] tabular-nums">
+                {clients.length} cliente(s) {demoMode ? 'na sessão' : 'carregado(s)'}
+              </span>
+            </div>
+          </header>
 
-          {activeTab === 'form' && (
-            <ClientForm
-              editingClient={editingClient}
-              sessionVaultPassphrase={sessionVaultPassphrase}
-              onUpdateSessionVaultPassphrase={setSessionVaultPassphrase}
-              onSuccess={(msg) => {
-                setEditingClient(null);
-                setActiveTab('clients');
-                showToast(msg);
-              }}
-              onCancel={() => {
-                setEditingClient(null);
-                setActiveTab('clients');
-              }}
-            />
-          )}
+          <main className="no-print flex-1 p-6 lg:p-8 overflow-y-auto">
+            {toastMessage && (
+              <div className="mb-6 p-3.5 rounded-md bg-[#F0FDF4] border border-[#BBF7D0] flex items-center justify-between gap-3 text-xs font-medium text-[#166534]">
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  {toastMessage}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setToastMessage(null)}
+                  className="text-[#166534] hover:opacity-70 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
-          {activeTab === 'birthdays' && (
-            <BirthdaysView
-              clients={clients}
-              onViewClient={(c) => setViewingClient(c)}
-            />
-          )}
+            {activeTab === 'dashboard' && (
+              <AdminDashboard
+                clients={clients}
+                benefitReport={benefitReport}
+                totalFromServer={totalFromServer}
+                reportLoading={reportLoading}
+                onRefreshReport={() => void refreshReport()}
+                onNewClient={handleNewClient}
+                onViewClient={(c) => setViewingClient(c)}
+                onPrintClient={(c) => setPrintingClient(c)}
+                onNavigateTab={(tab) => setActiveTab(tab)}
+              />
+            )}
 
-          {activeTab === 'reports' && (
-            <BenefitsReportView
-              benefitReport={benefitReport}
-              totalFromServer={totalFromServer}
-              loading={reportLoading}
-              onRefresh={() => void refreshReport()}
-            />
-          )}
+            {activeTab === 'clients' && (
+              <ClientList
+                clients={clients}
+                loading={clientsLoading}
+                onNewClient={handleNewClient}
+                onViewClient={(c) => setViewingClient(c)}
+                onEditClient={handleEditClient}
+                onPrintClient={(c) => setPrintingClient(c)}
+                onDeleteClient={handleDeleteClient}
+              />
+            )}
 
-          {activeTab === 'lgpd' && (
-            <TeamLgpdView
-              currentUserEmail={user.email}
-              currentUserUid={user.uid}
-              sessionVaultPassphrase={sessionVaultPassphrase}
-              onUpdateSessionVaultPassphrase={setSessionVaultPassphrase}
-            />
-          )}
-        </main>
-      </div>
+            {activeTab === 'form' && (
+              <ClientForm
+                editingClient={editingClient}
+                isDemoMode={demoMode}
+                onDemoClientsUpdated={handleDemoClientsUpdated}
+                sessionVaultPassphrase={sessionVaultPassphrase}
+                onUpdateSessionVaultPassphrase={setSessionVaultPassphrase}
+                onSuccess={(msg) => {
+                  setEditingClient(null);
+                  setActiveTab('clients');
+                  showToast(msg);
+                }}
+                onCancel={() => {
+                  setEditingClient(null);
+                  setActiveTab('clients');
+                }}
+              />
+            )}
+
+            {activeTab === 'birthdays' && (
+              <BirthdaysView
+                clients={clients}
+                onViewClient={(c) => setViewingClient(c)}
+              />
+            )}
+
+            {activeTab === 'reports' && (
+              <BenefitsReportView
+                benefitReport={benefitReport}
+                totalFromServer={totalFromServer}
+                loading={reportLoading}
+                onRefresh={() => void refreshReport()}
+              />
+            )}
+
+            {activeTab === 'lgpd' && (
+              <TeamLgpdView
+                isDemoMode={demoMode}
+                currentUserEmail={user?.email ?? null}
+                currentUserUid={user?.uid ?? 'demo-visitor'}
+                sessionVaultPassphrase={sessionVaultPassphrase}
+                onUpdateSessionVaultPassphrase={setSessionVaultPassphrase}
+              />
+            )}
+          </main>
+        </div>
       </div>
 
       {/* Modals */}
       {viewingClient && (
         <ClientDetailModal
           client={viewingClient}
+          isDemoMode={demoMode}
           sessionVaultPassphrase={sessionVaultPassphrase}
           onUpdateSessionVaultPassphrase={setSessionVaultPassphrase}
           onEdit={handleEditClient}

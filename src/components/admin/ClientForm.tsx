@@ -24,6 +24,11 @@ import {
 } from '../../types/client';
 import { checkCpfExists, createClient, updateClient } from '../../services/clientService';
 import {
+  demoCheckCpfExists,
+  demoCreateClient,
+  demoUpdateClient,
+} from '../../services/demoClientStore';
+import {
   formatCep,
   formatCpfCnpj,
   formatPhone,
@@ -33,6 +38,8 @@ import {
 
 interface ClientFormProps {
   editingClient: ClientRecord | null;
+  isDemoMode?: boolean;
+  onDemoClientsUpdated?: (clients: ClientRecord[]) => void;
   sessionVaultPassphrase: string;
   onUpdateSessionVaultPassphrase: (passphrase: string) => void;
   onSuccess: (message: string) => void;
@@ -94,6 +101,8 @@ function getInitialFormState(client: ClientRecord | null): ClientFormData {
 
 export function ClientForm({
   editingClient,
+  isDemoMode = false,
+  onDemoClientsUpdated,
   sessionVaultPassphrase,
   onUpdateSessionVaultPassphrase,
   onSuccess,
@@ -129,7 +138,9 @@ export function ClientForm({
     }
     setCpfStatus('checking');
     try {
-      const exists = await checkCpfExists(digits, editingClient?.id);
+      const exists = isDemoMode
+        ? await demoCheckCpfExists(digits, editingClient?.id)
+        : await checkCpfExists(digits, editingClient?.id);
       setCpfStatus(exists ? 'duplicate' : 'valid');
     } catch {
       setCpfStatus('valid');
@@ -196,7 +207,9 @@ export function ClientForm({
 
     setSubmitting(true);
     try {
-      const duplicate = await checkCpfExists(cpfDigits, editingClient?.id);
+      const duplicate = isDemoMode
+        ? await demoCheckCpfExists(cpfDigits, editingClient?.id)
+        : await checkCpfExists(cpfDigits, editingClient?.id);
       if (duplicate) {
         setCpfStatus('duplicate');
         setErrorMsg('Já existe um cliente cadastrado com este CPF/CNPJ no sistema.');
@@ -208,7 +221,17 @@ export function ClientForm({
         onUpdateSessionVaultPassphrase(activePassphrase);
       }
 
-      if (editingClient) {
+      if (isDemoMode) {
+        const nextClients = editingClient
+          ? await demoUpdateClient(editingClient, form, activePassphrase)
+          : await demoCreateClient(form, activePassphrase);
+        onDemoClientsUpdated?.(nextClients);
+        onSuccess(
+          editingClient
+            ? `Cadastro demonstrativo de ${form.fullName.trim()} atualizado temporariamente.`
+            : `Cliente demonstrativo ${form.fullName.trim()} adicionado temporariamente.`
+        );
+      } else if (editingClient) {
         await updateClient(editingClient, form, activePassphrase);
         onSuccess(`Cadastro de ${form.fullName.trim()} atualizado com sucesso.`);
       } else {

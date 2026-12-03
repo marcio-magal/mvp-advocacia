@@ -9,6 +9,7 @@ import {
 } from '../../services/clientService';
 
 interface TeamLgpdViewProps {
+  isDemoMode?: boolean;
   currentUserEmail: string | null;
   currentUserUid: string;
   sessionVaultPassphrase: string;
@@ -16,12 +17,13 @@ interface TeamLgpdViewProps {
 }
 
 export function TeamLgpdView({
+  isDemoMode = false,
   currentUserEmail,
   currentUserUid,
   sessionVaultPassphrase,
   onUpdateSessionVaultPassphrase,
 }: TeamLgpdViewProps) {
-  const isBootstrapAdmin = currentUserEmail?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
+  const isBootstrapAdmin = !isDemoMode && currentUserEmail?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
   const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [newUid, setNewUid] = useState('');
@@ -163,6 +165,19 @@ export function TeamLgpdView({
           </li>
         </ul>
       </section>
+
+      {isDemoMode && (
+        <section className="bg-[#FAF8F4] border border-[#D8D1C4] rounded-lg p-6">
+          <h2 className="font-serif text-xl font-semibold text-[#182825] mb-1">
+            Gestão de Equipe e Permissões (Somente Modo Autenticado)
+          </h2>
+          <p className="text-xs text-[#4A5552] leading-relaxed">
+            No modo demonstração, o gerenciamento de colaboradores autorizados no Firebase fica
+            desabilitado. Para gerenciar acessos reais ao banco de dados, autentique-se com a conta
+            administrativa principal.
+          </p>
+        </section>
+      )}
 
       {/* Controle de Equipe */}
       {isBootstrapAdmin && (
