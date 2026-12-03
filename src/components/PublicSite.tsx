@@ -71,14 +71,14 @@ const TEAM_ASSOCIATES = [
     name: 'Dra. Camila Ribeiro',
     role: 'Advogada Associada',
     specialty: 'Direito Previdenciário Rural e Benefícios Assistenciais',
-    image: '/src/assets/images/lawyer_camila_ribeiro_1796335972774.jpg',
+    image: `${import.meta.env.BASE_URL}src/assets/images/lawyer_camila_ribeiro_1796335972774.jpg`,
     bio: 'Atua há mais de nove anos no atendimento a segurados especiais, trabalhadores rurais e famílias em requerimentos de LOAS e salário-maternidade.',
   },
   {
     name: 'Dr. Rafael Mendonça',
     role: 'Advogado Associado',
     specialty: 'Contencioso Previdenciário e Direito Civil',
-    image: '/src/assets/images/lawyer_rafael_mendonca_1796335973109.jpg',
+    image: `${import.meta.env.BASE_URL}src/assets/images/lawyer_rafael_mendonca_1796335973109.jpg`,
     bio: 'Dedica-se à instrução probatória, revisões de vínculos contributivos, pensões por morte e acompanhamento processual em instâncias ordinárias.',
   },
 ];
@@ -260,7 +260,7 @@ export function PublicSite({ onOpenAdmin }: PublicSiteProps) {
               <div className="lg:col-span-6">
                 <div className="h-full min-h-[320px] lg:min-h-[440px] rounded-lg overflow-hidden border border-[#E2DDD3] bg-[#EFECE5]">
                   <ResilientImage
-                    src="/src/assets/images/hero_law_office_1796335972524.jpg"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/hero_law_office_1796335972524.jpg`}
                     alt="Recepção e biblioteca jurídica do escritório Vasconcelos & Coutinho Advocacia"
                     fallbackTitle="Vasconcelos & Coutinho Advocacia"
                     className="w-full h-full object-cover"
@@ -306,7 +306,7 @@ export function PublicSite({ onOpenAdmin }: PublicSiteProps) {
               <div className="lg:col-span-5">
                 <div className="aspect-[3/4] max-w-md mx-auto lg:mx-0 rounded-lg overflow-hidden border border-[#E2DDD3] bg-[#EFECE5]">
                   <ResilientImage
-                    src="/src/assets/images/lawyer_helena_vasconcelos_1796335972335.jpg"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/lawyer_helena_vasconcelos_1796335972335.jpg`}
                     alt="Dra. Helena Vasconcelos, sócia fundadora do escritório"
                     fallbackTitle="Dra. Helena Vasconcelos"
                     className="w-full h-full object-cover"
@@ -444,7 +444,7 @@ export function PublicSite({ onOpenAdmin }: PublicSiteProps) {
               <article className="bg-[#FAF8F4] border border-[#E2DDD3] rounded-lg overflow-hidden flex flex-col">
                 <div className="aspect-[3/4] bg-[#EFECE5]">
                   <ResilientImage
-                    src="/src/assets/images/lawyer_helena_vasconcelos_1796335972335.jpg"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/lawyer_helena_vasconcelos_1796335972335.jpg`}
                     alt="Dra. Helena Vasconcelos"
                     fallbackTitle="Dra. Helena Vasconcelos"
                     className="w-full h-full object-cover"
