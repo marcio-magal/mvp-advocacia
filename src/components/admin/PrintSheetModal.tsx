@@ -34,7 +34,7 @@ export function PrintSheetModal({ client, onClose }: PrintSheetModalProps) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex flex-col items-center overflow-y-auto p-4 sm:p-6 print-only-container">
+    <div className="fixed inset-0 z-50 bg-black/60 flex flex-col items-center overflow-y-auto p-4 sm:p-6 print-modal-wrapper">
       {/* Toolbar hidden during printing */}
       <div className="no-print max-w-[210mm] w-full bg-[#182825] text-white rounded-t-lg px-5 py-3 flex items-center justify-between gap-4">
         <div>
@@ -64,7 +64,7 @@ export function PrintSheetModal({ client, onClose }: PrintSheetModalProps) {
       </div>
 
       {/* A4 Sheet */}
-      <article className="bg-white text-[#111827] w-full max-w-[210mm] min-h-[270mm] p-8 sm:p-10 shadow-lg border border-[#E4E7E5] print-only-container">
+      <article className="bg-white text-[#111827] w-full max-w-[210mm] min-h-[270mm] p-[10mm] shadow-lg border border-[#E4E7E5] print-sheet">
         {/* Firm Letterhead */}
         <header className="flex items-start justify-between gap-6 pb-5 border-b-2 border-[#182825]">
           <div className="flex items-center gap-3.5">
