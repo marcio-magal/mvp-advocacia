@@ -6,6 +6,7 @@ interface ResilientImageProps {
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  priority?: boolean;
 }
 
 export function ResilientImage({
@@ -13,6 +14,7 @@ export function ResilientImage({
   alt,
   className = 'w-full h-full object-cover',
   fallbackTitle,
+  priority = false,
 }: ResilientImageProps) {
   const [failed, setFailed] = useState(false);
 
@@ -29,13 +31,21 @@ export function ResilientImage({
     );
   }
 
+  const webpSrc = src.endsWith('.jpg') ? src.replace(/\.jpg$/, '.webp') : undefined;
+
   return (
-    <img
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={className}
-    />
+    <picture className="block w-full h-full">
+      {webpSrc && <source srcSet={webpSrc} type="image/webp" />}
+      <img
+        src={src}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={priority ? 'high' : 'auto'}
+        onError={() => setFailed(true)}
+        className={className}
+      />
+    </picture>
   );
 }

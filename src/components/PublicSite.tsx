@@ -264,6 +264,7 @@ export function PublicSite({ onOpenAdmin }: PublicSiteProps) {
                     alt="Recepção e biblioteca jurídica do escritório Vasconcelos & Coutinho Advocacia"
                     fallbackTitle="Vasconcelos & Coutinho Advocacia"
                     className="w-full h-full object-cover"
+                    priority
                   />
                 </div>
               </div>
