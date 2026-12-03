@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Vasconcelos & Coutinho Advocacia",
+  "description": "Site institucional e sistema administrativo de gestão previdenciária e cadastral de clientes.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

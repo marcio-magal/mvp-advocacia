@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Usuário autorizado a acessar o painel administrativo do escritório.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180,
+          "description": "E-mail verificado da conta Google autorizada."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nome do profissional autorizado."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "advogado"],
+          "description": "Perfil de acesso administrativo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação do registro."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador que concedeu acesso."
+        }
+      },
+      "required": ["email", "name", "role", "createdAt", "createdBy"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Cadastro completo de cliente do escritório de advocacia.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Nome completo do cliente."
+        },
+        "cpfCnpj": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 18,
+          "description": "CPF ou CNPJ formatado."
+        },
+        "cpfNormalized": {
+          "type": "string",
+          "minLength": 11,
+          "maxLength": 14,
+          "pattern": "^[0-9]{11,14}$",
+          "description": "CPF ou CNPJ apenas com dígitos para controle de unicidade."
+        },
+        "rg": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Documento de identidade (RG)."
+        },
+        "maritalStatus": {
+          "type": "string",
+          "enum": [
+            "",
+            "Solteiro(a)",
+            "Casado(a)",
+            "Divorciado(a)",
+            "Viúvo(a)",
+            "União Estável",
+            "Separado(a)"
+          ],
+          "description": "Estado civil."
+        },
+        "birthDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$",
+          "description": "Data de nascimento no formato YYYY-MM-DD."
+        },
+        "birthMonth": {
+          "type": "integer",
+          "description": "Mês de nascimento (1 a 12, ou 0 se não informado)."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["", "Feminino", "Masculino", "Outro"],
+          "description": "Sexo / Gênero."
+        },
+        "zipCode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "CEP do endereço."
+        },
+        "street": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Logradouro."
+        },
+        "number": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Número do endereço."
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Bairro."
+        },
+        "complement": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Complemento do endereço."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Cidade."
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 2,
+          "description": "Unidade Federativa (UF)."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Telefone fixo."
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Telefone celular."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "E-mail do cliente."
+        },
+        "benefitCategory": {
+          "type": "string",
+          "enum": [
+            "Aposentadoria - Rural",
+            "Aposentadoria - Urbana",
+            "Aposentadoria - Professor",
+            "Salário Materno - Rural",
+            "Salário Materno - Urbano",
+            "Pensão por Morte - Urbano",
+            "Pensão por Morte - Rural",
+            "Auxilio Doença - Rural",
+            "Auxilio Doença - Urbano",
+            "BPC LOAS - Deficiente",
+            "Amparo ao Idoso",
+            "Outros"
+          ],
+          "description": "Categoria do benefício previdenciário ou assistencial."
+        },
+        "entryDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$",
+          "description": "Data de entrada no formato YYYY-MM-DD."
+        },
+        "broker": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Corretor / indicador responsável."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Observações gerais sobre o atendimento."
+        },
+        "hasInssCredential": {
+          "type": "boolean",
+          "description": "Indica se existe credencial INSS criptografada no cofre isolado."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp da última atualização."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário que cadastrou."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário que atualizou por último."
+        }
+      },
+      "required": [
+        "fullName",
+        "cpfCnpj",
+        "cpfNormalized",
+        "benefitCategory",
+        "hasInssCredential",
+        "createdAt",
+        "updatedAt",
+        "createdBy",
+        "updatedBy"
+      ]
+    },
+    "CpfIndex": {
+      "title": "CpfIndex",
+      "description": "Índice de unicidade para impedir duplicidade de CPF/CNPJ.",
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID do documento do cliente vinculado."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação do índice."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário criador."
+        }
+      },
+      "required": ["clientId", "createdAt", "createdBy"]
+    },
+    "ClientVault": {
+      "title": "ClientVault",
+      "description": "Armazenamento isolado e criptografado (AES-GCM 256) para credencial INSS quando indispensável.",
+      "type": "object",
+      "properties": {
+        "ciphertext": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1024,
+          "description": "Dados criptografados em Base64."
+        },
+        "iv": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "description": "Vetor de inicialização AES-GCM em Base64."
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "description": "Salt PBKDF2 em Base64."
+        },
+        "algorithm": {
+          "type": "string",
+          "enum": ["AES-GCM-256"],
+          "description": "Algoritmo criptográfico utilizado."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização no cofre."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário que atualizou o cofre."
+        }
+      },
+      "required": ["ciphertext", "iv", "salt", "algorithm", "updatedAt", "updatedBy"]
+    },
+    "ClientHistory": {
+      "title": "ClientHistory",
+      "description": "Registro imutável de auditoria e alterações cadastrais (LGPD).",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["create", "update", "vault_update", "vault_delete"],
+          "description": "Tipo da operação registrada."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300,
+          "description": "Resumo legível da alteração."
+        },
+        "changedFields": {
+          "type": "array",
+          "description": "Lista de nomes de campos alterados (sem valores sensíveis)."
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do responsável pela ação."
+        },
+        "actorEmail": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "E-mail do responsável pela ação."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora do evento."
+        }
+      },
+      "required": ["action", "summary", "changedFields", "actorUid", "actorEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Usuários administrativos autorizados."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Cadastro principal de clientes."
+    },
+    "/cpfIndex/{cpfNormalized}": {
+      "schema": { "$ref": "#/entities/CpfIndex" },
+      "description": "Índice de unicidade para impedir CPF/CNPJ duplicado."
+    },
+    "/clients/{clientId}/vault/{vaultId}": {
+      "schema": { "$ref": "#/entities/ClientVault" },
+      "description": "Subcoleção isolada para credencial INSS criptografada."
+    },
+    "/clients/{clientId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/ClientHistory" },
+      "description": "Trilha de auditoria imutável de alterações por cliente."
+    }
+  }
+}
